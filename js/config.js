@@ -248,15 +248,6 @@ export const CONFIG = {
         loops: 2.8,
     },
 
-    gestures: {
-        fistExtensionRatio: 1.48,
-        openExtensionRatio: 1.72,
-        pinchRatio: 0.34,
-        minHandSize: 0.025,
-        swipeVelocityThreshold: 0.065,
-        swipeCooldownMs: 750,
-        debounceFrames: 4,
-    },
 
     particles: {},
     render: {},
@@ -277,14 +268,6 @@ export const STATE = {
     greetingLang: 'zh', // 默认中文
     greetingVariant: 'champagne', // 'champagne' | 'emerald' | 'velvet'
     audioEnabled: false,
-    cameraEnabled: false,
-    hand: {
-        detected: false,
-        x: 0,
-        y: 0,
-        gesture: 'none',
-        handedness: 'Right',
-    },
     rotation: { x: 0, y: 0 },
     userControllingCamera: false,
     director: {

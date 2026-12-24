@@ -26,7 +26,6 @@ import {
     restoreBuiltInPhotos,
     importPhotosFromBundle,
 } from './photos.js';
-import { initGestures, stopGestures } from './gestures.js';
 import {
     toggleAudio,
     playChime,
@@ -92,7 +91,6 @@ export function initUI() {
     bindExpansionControls();
     bindMemoryControls();
     bindGreetingsControls();
-    bindGestureGuideClicks();
     bindMobileDockAndDrawer();
     bindCustomModal();
     bindKeyboard();
@@ -125,12 +123,7 @@ function cacheElements() {
     els.greetHeadline = document.getElementById('greet-headline');
     els.greetSubline = document.getElementById('greet-subline');
     els.btnGreetLang = document.getElementById('btn-greet-lang');
-    els.webcamWrapper = document.getElementById('webcam-wrapper');
-    els.camRetryBtn = document.getElementById('btn-cam-retry');
-    els.statusInfo = document.getElementById('status-info');
-    els.debugInfo = document.getElementById('debug-info');
     els.btnCode = document.getElementById('btn-code');
-    els.btnCamera = document.getElementById('btn-camera');
     els.btnWorkshop = document.getElementById('btn-workshop');
     els.workshopPanel = document.getElementById('workshop-panel');
     els.wsToast = document.getElementById('ws-toast');
@@ -158,7 +151,6 @@ function cacheElements() {
     els.mobileDrawer = document.getElementById('mobile-drawer');
     els.mbExpandLabel = document.getElementById('mb-expand-label');
     els.mbExpand = document.getElementById('mb-expand');
-    els.mbCam = document.getElementById('mb-cam');
     els.mbDrawer = document.getElementById('mb-drawer');
     els.mdMusicToggle = document.getElementById('md-music-toggle');
     els.mdCode = document.getElementById('md-code');
@@ -323,22 +315,10 @@ export function syncModeUI() {
         els.greetingsOverlay.setAttribute('data-variant', STATE.greetingVariant);
     }
 
-    const activeGuide = resolveHighlightedGesture();
-    document.querySelectorAll('[data-sim-gesture]').forEach((el) => {
-        el.classList.toggle('active', el.dataset.simGesture === activeGuide);
-    });
 
     syncStageOverlays();
 }
 
-function resolveHighlightedGesture() {
-    if (STATE.hand.detected && STATE.hand.gesture !== 'none') return STATE.hand.gesture;
-    if (STATE.mode === 'GREETINGS') return 'vsign';
-    if (STATE.mode === 'MEMORY') return 'pinch';
-    if (STATE.turboSpin) return 'back';
-    if (STATE.targetExpansion > 0.5) return 'open';
-    return 'fist';
-}
 
 function syncAudioUI({ playing, hasCustomTrack, trackName, volume }) {
     if (els.audioTrackName) els.audioTrackName.textContent = trackName;
@@ -360,24 +340,6 @@ function syncAudioUI({ playing, hasCustomTrack, trackName, volume }) {
     if (els.mobileVolumeSlider) els.mobileVolumeSlider.value = String(volume);
 }
 
-export function setGestureStatus(text) {
-    if (els.statusInfo) els.statusInfo.textContent = text;
-}
-
-export function setGestureDebug(text) {
-    if (els.debugInfo) els.debugInfo.textContent = text;
-}
-
-export function setCameraVisualState({ on, canRetry, state }) {
-    els.webcamWrapper?.classList.toggle('show-camera', state !== 'idle');
-    if (els.webcamWrapper) els.webcamWrapper.classList.toggle('camera-off', !on);
-    if (els.camRetryBtn) els.camRetryBtn.classList.toggle('hidden', !canRetry);
-    if (els.btnCamera) {
-        els.btnCamera.classList.toggle('active', on);
-        els.btnCamera.textContent = on ? '✋ 手势已开' : '✋ 手势';
-    }
-    if (els.mbCam) els.mbCam.classList.toggle('active', on);
-}
 
 /* ============================================================================
  * 开放式「效果工坊」面板绑定与双向同步
@@ -839,7 +801,7 @@ function bindPhotoManager() {
 }
 
 /* ============================================================================
- * 顶部、音频、手势与移动端控制绑定
+ * 顶部、音频、鼠标与移动端控制绑定
  * ========================================================================== */
 
 function bindThemeButtons() {
@@ -881,12 +843,6 @@ function bindTopActions() {
         syncModeUI();
     });
 
-    const toggleCam = async () => {
-        if (STATE.cameraEnabled) stopGestures();
-        else await initGestures();
-    };
-    els.btnCamera?.addEventListener('click', toggleCam);
-    els.camRetryBtn?.addEventListener('click', () => initGestures());
 
     document.getElementById('btn-save')?.addEventListener('click', async (e) => {
         const btn = e.currentTarget;
@@ -1038,11 +994,6 @@ function bindMobileDockAndDrawer() {
         const idx = THEME_ORDER.indexOf(STATE.themeId);
         switchTheme(THEME_ORDER[(idx + 1) % THEME_ORDER.length], true);
     });
-    els.mbCam?.addEventListener('click', async () => {
-        setMobileDrawer(false);
-        if (STATE.cameraEnabled) stopGestures();
-        else await initGestures();
-    });
     els.mbDrawer?.addEventListener('click', () => {
         setWorkshopOpen(false);
         setMobileDrawer(!mobileDrawerOpen);
@@ -1141,44 +1092,6 @@ function bindGreetingsControls() {
     });
 }
 
-function bindGestureGuideClicks() {
-    document.querySelectorAll('[data-sim-gesture]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            if (STATE.introRunning) finishDirectorImmediately();
-            const g = btn.dataset.simGesture;
-            if (g === 'open') {
-                STATE.mode = 'GALAXY';
-                STATE.targetExpansion = 1;
-                STATE.turboSpin = false;
-                playChime('expand');
-            } else if (g === 'fist') {
-                STATE.mode = 'TREE';
-                STATE.targetExpansion = 0;
-                STATE.turboSpin = false;
-                playChime('compact');
-            } else if (g === 'back') {
-                toggleTurboMode();
-                return;
-            } else if (g === 'vsign') {
-                toggleGreetingsMode();
-                return;
-            } else if (g === 'pinch') {
-                STATE.mode = 'MEMORY';
-                STATE.targetExpansion = 1;
-                STATE.photoZoom = 1;
-                playChime('swipe');
-            } else if (g === 'swipe') {
-                stepActivePhoto(1);
-                if (STATE.mode !== 'MEMORY') {
-                    STATE.mode = 'MEMORY';
-                    STATE.targetExpansion = 1;
-                }
-                playChime('swipe');
-            }
-            syncModeUI();
-        });
-    });
-}
 
 function openCustomModal() {
     const theme = getTheme();

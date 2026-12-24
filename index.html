@@ -4,11 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>NOEL.JS · Frozen Crystal Tree</title>
-    <meta name="description" content="一棵会下雪的冰晶圣诞树。打开就能看开场动画，还能添加照片、隔空手势控树，把想说的话写进星光里。">
+    <meta name="description" content="一棵会下雪的冰晶圣诞树。打开就能看开场动画，还能添加照片、用鼠标控制星环，把想说的话写进星光里。">
     <meta name="theme-color" content="#050c17">
     <meta property="og:type" content="website">
     <meta property="og:title" content="NOEL.JS · Frozen Crystal Tree">
-    <meta property="og:description" content="一棵会下雪的冰晶圣诞树。打开就能看开场动画，还能添加照片、隔空手势控树。">
+    <meta property="og:description" content="一棵会下雪的冰晶圣诞树。打开就能看开场动画，还能添加照片、用鼠标控制星环。">
     <meta property="og:url" content="https://guanlinkun.github.io/frozen-crystal-tree/">
     <meta property="og:image" content="https://guanlinkun.github.io/frozen-crystal-tree/preview.jpg">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,14 +17,13 @@
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='52' font-size='52'%3E%F0%9F%8E%84%3C/text%3E%3C/svg%3E">
 
     <link rel="stylesheet" href="css/style.css">
-    <link rel="stylesheet" href="css/frozen.css?v=gift25">
+    <link rel="stylesheet" href="css/frozen.css?v=mouse26">
 
     <script type="importmap">
     {
         "imports": {
             "three": "./vendor/three/three.module.js",
-            "three/addons/": "./vendor/three/addons/",
-            "@mediapipe/tasks-vision": "./vendor/mediapipe/vision_bundle.mjs"
+            "three/addons/": "./vendor/three/addons/"
         }
     }
     </script>
@@ -52,7 +51,7 @@
 
         <div class="top-actions frozen-actions" role="toolbar" aria-label="便捷工具">
             <button class="hud-btn" id="btn-upload-files" type="button" title="添加你的照片，生成专属回忆圣诞树">＋ 添加照片</button>
-            <button class="hud-btn" id="btn-camera" type="button" title="开启 / 关闭摄像头隔空手势控树" aria-pressed="false">👋 手势</button>
+            <button class="hud-btn" id="mouse-help" type="button">操作说明</button>
             <button class="hud-btn" id="btn-features" type="button" title="展开更多玩法与主题" aria-expanded="false" aria-controls="features-panel">≡ 功能</button>
             <button class="hud-btn" id="btn-code" type="button" title="显示 / 隐藏代码终端 (C)">&lt;/&gt; 代码</button>
             <button class="hud-btn" id="btn-replay" type="button" title="重播整段冰晶花开场 (R)">↻ 重播</button>
@@ -300,21 +299,6 @@
         </div>
     </div>
 
-    <!-- 左下角（手机端左上角）：摄像头画中画 + 状态灯 + 一键重试 -->
-    <div id="webcam-wrapper" class="hud-el camera-off">
-        <video id="webcam" autoplay playsinline muted></video>
-        <div class="webcam-placeholder" id="webcam-placeholder">
-            <span>📷 点击「✋ 手势」开启隔空控树</span>
-        </div>
-        <button id="btn-cam-retry" class="cam-retry hidden" type="button">重试摄像头</button>
-        <div id="debug-info">—</div>
-        <div class="webcam-meta">
-            <span class="cam-status-dot" id="cam-status-dot"></span>
-            <span id="status-info">鼠标与快捷键模式</span>
-        </div>
-    </div>
-
-    <!-- 桌面端底部中控 + 6 大手势全中文图解条 -->
     <footer id="bottom-dock" class="hud-el desktop-only">
         <div class="quick-pill-row">
             <button class="quick-pill" id="btn-toggle-expand" type="button">✦ 展开星环</button>
@@ -324,36 +308,6 @@
             <button class="quick-pill" id="btn-hide-ui" type="button" title="按 H 隐藏全部界面，便于录屏">◎ 纯享 (H)</button>
         </div>
 
-        <div class="gesture-guide-bar" aria-label="六大手势交互指南（支持直接点击演示）">
-            <div class="guide-heading">
-                <span class="guide-title">手势</span>
-                <span class="guide-sub">指南</span>
-            </div>
-            <button class="gesture-item" data-sim-gesture="open" type="button">
-                <span class="g-icon">🖐️</span>
-                <span class="g-text"><strong>张开手掌</strong><small>展开璀璨星环</small></span>
-            </button>
-            <button class="gesture-item" data-sim-gesture="fist" type="button">
-                <span class="g-icon">✊</span>
-                <span class="g-text"><strong>握紧拳头</strong><small>聚拢成圣诞树</small></span>
-            </button>
-            <button class="gesture-item" data-sim-gesture="back" type="button">
-                <span class="g-icon">🤚</span>
-                <span class="g-text"><strong>手背朝前</strong><small>星环涡轮加速</small></span>
-            </button>
-            <button class="gesture-item" data-sim-gesture="vsign" type="button">
-                <span class="g-icon">✌️</span>
-                <span class="g-text"><strong>比耶手势</strong><small>开启祝福贺卡</small></span>
-            </button>
-            <button class="gesture-item" data-sim-gesture="pinch" type="button">
-                <span class="g-icon">🤏</span>
-                <span class="g-text"><strong>捏合手指</strong><small>拉近查看回忆</small></span>
-            </button>
-            <button class="gesture-item" data-sim-gesture="swipe" type="button">
-                <span class="g-icon">👋</span>
-                <span class="g-text"><strong>左右挥手</strong><small>切换下一张图</small></span>
-            </button>
-        </div>
     </footer>
 
     <!-- 手机端专属：底部 5 键快捷栏 -->
@@ -361,7 +315,6 @@
         <button class="mbtn" id="mb-expand" type="button"><b>🎄</b><span id="mb-expand-label">展开星环</span></button>
         <button class="mbtn" id="mb-memory" type="button"><b>🖼</b><span>拍立得</span></button>
         <button class="mbtn" id="mb-theme" type="button"><b>✨</b><span>切主题</span></button>
-        <button class="mbtn" id="mb-cam" type="button"><b>📷</b><span>手势</span></button>
         <button class="mbtn" id="mb-drawer" type="button"><b>⚙</b><span>更多</span></button>
     </nav>
 
@@ -464,7 +417,7 @@
                 </div>
             </div>
 
-            <p class="modal-hint" id="share-export-status">提示：导出的 .html 文件直接双击打开即可用鼠标/触控旋转观赏；若需隔空手势，可部署到 GitHub Pages 或用本地 HTTP 打开。</p>
+            <p class="modal-hint" id="share-export-status">提示：导出的 .html 文件直接双击打开即可用鼠标/触控旋转观赏。</p>
         </div>
     </div>
 
@@ -487,7 +440,7 @@
         </div>
     </div>
 
-    <script type="module" src="js/main.js?v=gift25"></script>
+    <script type="module" src="js/main.js?v=mouse26"></script>
     <script type="module" src="js/frozen-ui.js"></script>
 </body>
 </html>

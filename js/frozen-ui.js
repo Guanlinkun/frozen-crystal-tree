@@ -1,18 +1,14 @@
 /**
  * Frozen Crystal Tree · 视频同款极简 HUD 的交互胶水
- * 负责「功能」菜单、DEBUG 读数、提示条以及摄像头状态反馈。
+ * 负责「功能」菜单、DEBUG 读数、提示条。
  */
 (() => {
     const $ = (id) => document.getElementById(id);
     const featuresBtn = $('btn-features');
     const featuresPanel = $('features-panel');
     const debugBtn = $('btn-debug');
-    const cameraBtn = $('btn-camera');
     const toastEl = $('noel-toast');
     let toastTimer = 0;
-    let cameraPending = false;
-    let statusWasRequesting = false;
-    let lastStatus = '';
     let frames = 0;
     let lastFpsAt = performance.now();
     let fps = 0;
@@ -91,16 +87,8 @@
         const expanded = (window.NOEL_STUDIO?.state.expansion || 0) > 0.25;
         toast(expanded ? '星环已展开 · 拖动画面可旋转视角' : '星尘已收拢回圣诞树');
     }, 480));
-    $('btn-view-memory')?.addEventListener('click', () => toast('拍立得回忆 · 用 ← → 翻看照片，拖动缩放', 2600));
+    $('btn-view-memory')?.addEventListener('click', () => toast('拍立得回忆 · 滚动滚轮或用 ← → 翻看照片', 2600));
 
-    cameraBtn?.addEventListener('click', () => {
-        cameraPending = true;
-        if (window.NOEL_STUDIO?.state.cameraEnabled) {
-            toast('手势已关闭 · 可继续用鼠标与键盘体验', 1800);
-        } else {
-            toast('正在连接摄像头与手势模型…', 1600);
-        }
-    });
 
     function tick() {
         requestAnimationFrame(tick);
@@ -117,30 +105,6 @@
     setInterval(() => {
         const st = window.NOEL_STUDIO?.state;
         if (!st) return;
-        const status = $('status-info')?.textContent?.trim() || '';
-        const camOn = Boolean(st.cameraEnabled);
-        cameraBtn?.classList.toggle('active', camOn);
-        cameraBtn?.setAttribute('aria-pressed', String(camOn));
-
-        if (status && status !== lastStatus) {
-            lastStatus = status;
-            if (cameraPending) {
-                if (status.includes('正在')) {
-                    statusWasRequesting = true;
-                } else if (status.includes('已连接') || status.includes('已开启') || status.includes('等待手势')) {
-                    toast('手势已开启 · 张开手掌展开星环，握拳聚拢', 2800);
-                    cameraPending = false;
-                    statusWasRequesting = false;
-                } else if (status.includes('权限') || status.includes('未检测') || status.includes('异常') || status.includes('失败') || statusWasRequesting) {
-                    toast(status, 3200);
-                    cameraPending = false;
-                    statusWasRequesting = false;
-                }
-            }
-        }
-        if (!camOn && cameraPending && status.includes('被占用')) {
-            toast('摄像头正被其他程序占用，4 秒后自动重试', 3000);
-        }
 
         if (document.body.classList.contains('debug-open')) {
             const d = st.director || {};

@@ -22,7 +22,6 @@ const MODULE_FILES = [
     'tree.js',
     'director.js',
     'photos.js',
-    'gestures.js',
     'capture.js',
     'exporter.js',
     'ui.js',
@@ -143,7 +142,6 @@ export async function exportStandaloneHtml(options = {}) {
         imports: {
             three: 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
             'three/addons/': 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/',
-            '@mediapipe/tasks-vision': 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/+esm',
             ...moduleDataUrls,
         },
     };

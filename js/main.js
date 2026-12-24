@@ -1,11 +1,11 @@
 /**
- * Noel Studio 主入口：场景启动、导演开场、主渲染循环、自动演示模式与手势状态联动
+ * Noel Studio 主入口：场景启动、导演开场、主渲染循环、自动演示模式与鼠标交互
  */
 import { CONFIG, STATE, applyQuality, parseInitialParams, getTheme, getEffectiveEffects } from './config.js';
 import { initScene, composer, controls, mainGroup, clock, updateScene } from './scene.js';
 import { createTreeSystem, updateTreeSystem } from './tree.js';
 import { createSnowAndStars, updateSnowAndStars } from './snow.js';
-import { initPhotos, updatePhotos, setPhotoCountCallback } from './photos.js';
+import { initPhotos, getPhotoCount, stepActivePhoto, updatePhotos, setPhotoCountCallback } from './photos.js';
 import { restoreSavedMusic, unlockAudioOnFirstGesture } from './audio.js';
 import {
     setDirectorCallbacks,
@@ -13,16 +13,12 @@ import {
     finishDirectorImmediately,
     updateDirector,
 } from './director.js';
-import { setGestureCallbacks } from './gestures.js';
 import { initFrostButterflies, updateFrostButterflies } from './frost-butterflies.js';
 import {
     initUI,
     syncThemeUI,
     syncModeUI,
     renderLiveCode,
-    setGestureStatus,
-    setGestureDebug,
-    setCameraVisualState,
     switchTheme,
     applyAllVisualEffects,
     syncCrystalTitleReveal,
@@ -68,12 +64,6 @@ function boot() {
         onIntroComplete: () => syncModeUI(),
     });
 
-    setGestureCallbacks({
-        onStatus: setGestureStatus,
-        onDebug: setGestureDebug,
-        onCameraState: setCameraVisualState,
-        onGestureChange: () => syncModeUI(),
-    });
 
     if (demoMode) {
         document.body.classList.add('ui-hidden');
@@ -118,16 +108,11 @@ function boot() {
     animate();
 }
 
-let touchBoost = false;
+let holdBoost = false;
 function updateRotation(dt) {
     const fx = getEffectiveEffects();
-    if (STATE.mode === 'GALAXY' && STATE.hand.detected && !STATE.turboSpin && !touchBoost) {
-        const targetY = STATE.hand.x * Math.PI * 1.1;
-        const targetX = STATE.hand.y * Math.PI * 0.22;
-        STATE.rotation.y += (targetY - STATE.rotation.y) * damp(3.2, dt);
-        STATE.rotation.x += (targetX - STATE.rotation.x) * damp(3.2, dt);
-    } else if (touchBoost || !STATE.userControllingCamera) {
-        const baseSpin = touchBoost || STATE.turboSpin
+    if (holdBoost || !STATE.userControllingCamera) {
+        const baseSpin = holdBoost || STATE.turboSpin
             ? 2.15
             : STATE.mode === 'MEMORY'
               ? 0.06
@@ -216,15 +201,34 @@ function animate() {
 function openTree() {
     boot();
     const canvas = document.querySelector('#canvas-container canvas');
-    if (canvas) bindTreeGestures(canvas);
+    if (canvas) bindTreeControls(canvas);
 }
 
-function bindTreeGestures(canvas) {
+function bindTreeControls(canvas) {
+    const guide = document.createElement('dialog');
+    guide.id = 'tree-help';
+    guide.innerHTML = `<h2>雪夜小指南</h2>
+        <p>左键拖动　旋转视角<br>滚动滚轮　拉近或拉远<br>双击左键　展开星环或收拢<br>按住左键不动　加速，松开恢复<br>单击右键　打开祝福贺卡</p>
+        <p>有照片时，从「功能」进入拍立得，滚动滚轮翻看照片。再点一次拍立得退出。</p>
+        <button>知道了</button>`;
+    document.body.append(guide);
+    guide.querySelector('button').onclick = () => guide.close();
+    document.getElementById('mouse-help').onclick = () => guide.showModal();
+    let lastFlip = -Infinity;
+    canvas.addEventListener('wheel', e => {
+        if (STATE.mode !== 'MEMORY' || !getPhotoCount() || !e.deltaY) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (e.timeStamp - lastFlip < 220) return;
+        lastFlip = e.timeStamp;
+        stepActivePhoto(Math.sign(e.deltaY));
+        syncModeUI();
+    }, { capture: true, passive: false });
     let start, last, timer;
     function reset() {
         clearTimeout(timer);
         start = last = null;
-        touchBoost = false;
+        holdBoost = false;
     }
     function distance(e, origin) {
         return Math.hypot(e.clientX - origin.clientX, e.clientY - origin.clientY);
@@ -232,10 +236,10 @@ function bindTreeGestures(canvas) {
     canvas.addEventListener('pointerdown', e => {
         if (!e.isPrimary || e.button !== 0 || start) return reset();
         start = e;
-        if (e.pointerType !== 'touch') return;
+
         timer = setTimeout(() => {
             if (STATE.introRunning) finishDirectorImmediately();
-            touchBoost = true;
+            holdBoost = true;
             last = null;
         }, 550);
     });
@@ -245,11 +249,11 @@ function bindTreeGestures(canvas) {
             clearTimeout(timer);
             start.dragged = true;
             last = null;
-            if (touchBoost) reset();
+            if (holdBoost) reset();
         }
     });
     canvas.addEventListener('pointerup', e => {
-        if (!start || start.pointerId !== e.pointerId || touchBoost) return reset();
+        if (!start || start.pointerId !== e.pointerId || holdBoost) return reset();
         clearTimeout(timer);
         const origin = start;
         start = null;
@@ -270,7 +274,12 @@ function bindTreeGestures(canvas) {
     });
     canvas.addEventListener('pointercancel', reset);
     canvas.addEventListener('lostpointercapture', () => { if (start) reset(); });
-    canvas.addEventListener('contextmenu', e => e.preventDefault());
+    canvas.addEventListener('contextmenu', e => {
+        e.preventDefault();
+        if (e.button !== 2 || e.pointerType === 'touch') return;
+        reset();
+        window.NOEL_STUDIO.setMode('GREETINGS');
+    });
     window.addEventListener('blur', reset);
     document.addEventListener('visibilitychange', reset);
 }
@@ -326,6 +335,9 @@ if (gift?.interactive || (new URLSearchParams(location.search).has('previewGift'
     const cover = document.createElement('dialog');
     cover.id = 'gift-cover';
     cover.innerHTML = '<small>❄　 MERRY CHRISTMAS　 ❄</small><h1></h1><p></p><button>开启圣诞树</button><footer>左右拖动旋转 · 双指缩放<br>双击切换星环 · 长按加速 · 上滑看祝福</footer>';
+    if (matchMedia('(pointer: fine)').matches) {
+        cover.querySelector('footer').innerHTML = '拖动旋转 · 滚轮缩放 · 双击切换星环<br>按住左键加速 · 右键看祝福';
+    }
     const letter = gift?.customLetter || getTheme();
     cover.querySelector('h1').textContent = letter.to || letter.letterTo;
     cover.querySelector('p').textContent = (letter.lines || letter.letterLines || []).join('\n');

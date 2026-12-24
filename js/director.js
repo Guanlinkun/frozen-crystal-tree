@@ -4,7 +4,7 @@
  * 三套主题专属开场剧本：
  *   - sakura  : 樱花粉诗 `noel.js` 逐行代码同步驱动（礼盒开启→螺旋升空→银河散开→光柱聚合→逐层编织松树→丝带缠绕→爱心点亮→手写祝福信）
  *   - crystal : 冰晶雪花召唤演出（发光雪花弧线俯冲→水波星环圆盘→螺旋攀升→冰晶爆发定型→花体 Merry Christmas）
- *   - emerald : 翡翠星环速启演出（金芒螺旋点亮翡翠树→红金双丝带缠绕→星芒金星绽放→进入 6 手势星环交互）
+ *   - emerald : 翡翠星环速启演出（金芒螺旋点亮翡翠树→红金双丝带缠绕→星芒金星绽放→进入 鼠标星环交互）
  */
 import * as THREE from 'three';
 import { CONFIG, STATE, getTheme, getEffectiveEffects } from './config.js';
@@ -44,7 +44,7 @@ const CODE_SCRIPTS = {
         { t: 1.1, line: 'await tree.illuminate();' },
         { t: 2.3, line: 'await ribbons.wrap(["金辉", "绯红"]);' },
         { t: 3.3, line: 'tree.tip = star.ignite();' },
-        { t: 3.9, line: 'gestures.enable(6); // 手势就绪' },
+        { t: 3.9, line: 'controls.enable(); // 鼠标就绪' },
     ],
 };
 

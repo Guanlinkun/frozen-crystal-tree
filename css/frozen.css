@@ -140,8 +140,7 @@ body {
 #left-status,
 #bottom-dock,
 #mobile-bar,
-#mobile-drawer,
-#webcam-wrapper {
+#mobile-drawer {
     display: none !important;
 }
 
@@ -507,20 +506,6 @@ body.debug-open .debug-readout {
 #gift-cover button { margin: 34px auto 20px; background: #c9eeff; border: none; border-radius: 32px; color: #103555; padding: 15px 36px; font-size: 16px; cursor: pointer; }
 #gift-cover footer { font-size: 12px; color: #a6c2d9; }
 
-#webcam-wrapper.show-camera {
-    display: block !important;
-    opacity: 1;
-    pointer-events: auto;
-    top: calc(60px + env(safe-area-inset-top));
-    bottom: auto;
-    left: 10px;
-    width: min(210px, 68vw);
-    height: 144px;
-}
-#webcam-wrapper.show-camera .webcam-placeholder,
-#webcam-wrapper.show-camera #debug-info { display: none; }
-#webcam-wrapper.show-camera .webcam-meta { color: white; font-size: 12px; line-height: 1.4; }
-
 #snow-packet, #snow-card { color:#ffe9bb; border:1px solid #e9b56c; background:linear-gradient(145deg,#d93632,#891526); box-shadow:0 10px 36px #34051666; }
 #snow-packet { position:fixed; bottom:calc(13px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); z-index:35; border-radius:24px; padding:9px 16px; white-space:nowrap; font-size:14px; cursor:pointer; }
 #snow-packet i { display:inline-block; font:normal bold 15px/24px serif; width:24px; border-radius:50%; background:#ffdd99; color:#a82222; margin-right:5px; }
@@ -535,3 +520,9 @@ body.debug-open .debug-readout {
 #snow-card input { width:100%; text-align:center; margin:20px 0; background:#75122666; border:none; padding:12px 0; color:white; font-size:16px; user-select:text; -webkit-user-select:text; }
 #snow-card .copy { padding:12px 30px; border-radius:24px; font-size:16px; }
 #snow-card footer { font-size:12px; margin-top:15px; }
+
+#tree-help { margin:auto; width:min(340px,90vw); max-height:88vh; padding:28px; background:#08172a; color:#e4f5ff; border:1px solid #52728c; border-radius:22px; }
+#tree-help::backdrop { background:#010812b8; }
+#tree-help h2 { font:normal 22px serif; }
+#tree-help p { font-size:14px; line-height:2; margin:16px 0; color:#c4def0; }
+#tree-help button { background:#c5ebff; color:#133757; border:0; padding:11px 28px; border-radius:24px; cursor:pointer; }
