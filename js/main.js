@@ -205,15 +205,6 @@ function openTree() {
 }
 
 function bindTreeControls(canvas) {
-    const guide = document.createElement('dialog');
-    guide.id = 'tree-help';
-    guide.innerHTML = `<h2>雪夜小指南</h2>
-        <p>左键拖动　旋转视角<br>滚动滚轮　拉近或拉远<br>双击左键　展开星环或收拢<br>按住左键不动　加速，松开恢复<br>单击右键　打开祝福贺卡</p>
-        <p>有照片时，从「功能」进入拍立得，滚动滚轮翻看照片。再点一次拍立得退出。</p>
-        <button>知道了</button>`;
-    document.body.append(guide);
-    guide.querySelector('button').onclick = () => guide.close();
-    document.getElementById('mouse-help').onclick = () => guide.showModal();
     let lastFlip = -Infinity;
     canvas.addEventListener('wheel', e => {
         if (STATE.mode !== 'MEMORY' || !getPhotoCount() || !e.deltaY) return;
@@ -382,7 +373,7 @@ if (gift?.interactive || (new URLSearchParams(location.search).has('previewGift'
     cover.id = 'gift-cover';
     cover.innerHTML = '<small>❄　 MERRY CHRISTMAS　 ❄</small><h1></h1><p></p><button>开启圣诞树</button><footer>左右拖动旋转 · 双指缩放<br>双击切换星环 · 长按加速 · 上滑看祝福</footer>';
     if (matchMedia('(pointer: fine)').matches) {
-        cover.querySelector('footer').innerHTML = '拖动旋转 · 滚轮缩放 · 双击切换星环<br>按住左键加速 · 右键看祝福';
+        cover.querySelector('footer').innerHTML = '拖动旋转 · 滚轮缩放 · 双击切换星环<br>按住左键加速 · 右键看祝福 · M 键开关音乐';
     }
     const letter = gift?.customLetter || {to:'To：陪陪', lines:['叮咚～','陪陪有一份来自哥哥的圣诞礼物待查收。']};
     if (!gift) {

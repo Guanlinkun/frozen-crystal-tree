@@ -4,11 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>NOEL.JS · Frozen Crystal Tree</title>
-    <meta name="description" content="一棵会下雪的冰晶圣诞树。打开就能看开场动画，还能添加照片、用鼠标控制星环，把想说的话写进星光里。">
+    <meta name="description" content="一棵会下雪的冰晶圣诞树。打开就能看开场动画，还能切换三种圣诞树风格，把想说的话写进星光里。">
     <meta name="theme-color" content="#050c17">
     <meta property="og:type" content="website">
     <meta property="og:title" content="NOEL.JS · Frozen Crystal Tree">
-    <meta property="og:description" content="一棵会下雪的冰晶圣诞树。打开就能看开场动画，还能添加照片、用鼠标控制星环。">
+    <meta property="og:description" content="一棵会下雪的冰晶圣诞树。打开就能看开场动画，还能切换三种圣诞树风格。">
     <meta property="og:url" content="https://guanlinkun.github.io/frozen-crystal-tree/">
     <meta property="og:image" content="https://guanlinkun.github.io/frozen-crystal-tree/preview.jpg">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,7 +17,7 @@
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='52' font-size='52'%3E%F0%9F%8E%84%3C/text%3E%3C/svg%3E">
 
     <link rel="stylesheet" href="css/style.css">
-    <link rel="stylesheet" href="css/frozen.css?v=peipei27">
+    <link rel="stylesheet" href="css/frozen.css?v=themes28">
 
     <script type="importmap">
     {
@@ -39,54 +39,13 @@
     <input type="file" id="music-input" accept=".mp3,.wav,.m4a,.ogg,audio/*">
     <input type="file" id="preset-input" accept=".json,application/json">
 
-    <!-- 与视频一致的极简顶部栏 -->
     <header id="top-bar" class="hud-el">
-        <div class="brand-block">
-            <span class="brand-dot" aria-hidden="true"></span>
-            <div class="brand-copy">
-                <div id="brand-title">NOEL.JS</div>
-                <div id="brand-sub">Frozen Crystal Tree</div>
-            </div>
-        </div>
-
-        <div class="top-actions frozen-actions" role="toolbar" aria-label="便捷工具">
-            <button class="hud-btn" id="btn-upload-files" type="button" title="添加你的照片，生成专属回忆圣诞树">＋ 添加照片</button>
-            <button class="hud-btn" id="mouse-help" type="button">操作说明</button>
-            <button class="hud-btn" id="btn-features" type="button" title="展开更多玩法与主题" aria-expanded="false" aria-controls="features-panel">≡ 功能</button>
-            <button class="hud-btn" id="btn-code" type="button" title="显示 / 隐藏代码终端 (C)">&lt;/&gt; 代码</button>
-            <button class="hud-btn" id="btn-replay" type="button" title="重播整段冰晶花开场 (R)">↻ 重播</button>
-        </div>
-    </header>
-
-    <!-- 点击「功能」后展开的轻量菜单 -->
-    <aside id="features-panel" class="features-panel hud-el hidden" aria-label="更多玩法">
-        <div class="features-head">
-            <span>更多玩法</span>
-            <small>FROZEN CRYSTAL TREE</small>
-        </div>
-        <div class="theme-switcher feature-themes" role="tablist" aria-label="视觉主题">
+        <div class="theme-switcher feature-themes" role="group" aria-label="视觉主题">
             <button class="theme-pill active" data-theme-btn="crystal" type="button"><span class="swatch swatch-crystal"></span>冰晶雪花</button>
             <button class="theme-pill" data-theme-btn="emerald" type="button"><span class="swatch swatch-emerald"></span>翡翠星环</button>
             <button class="theme-pill" data-theme-btn="sakura" type="button"><span class="swatch swatch-sakura"></span>樱花粉诗</button>
         </div>
-        <div class="feature-grid">
-            <button class="feature-item" id="btn-toggle-expand" type="button"><span>✦</span><b>展开星环相册</b><small>把圣诞树化作旋转星系</small></button>
-            <button class="feature-item" id="btn-view-memory" type="button"><span>▣</span><b>浏览拍立得</b><small>在星环中翻看你的回忆</small></button>
-            <button class="feature-item" id="btn-photo-manager" type="button"><span>＋</span><b>照片库管理</b><small>本地保存，随时增删照片</small></button>
-            <button class="feature-item" id="btn-audio-panel" type="button"><span>♪</span><b>圣诞八音盒</b><small>内置旋律，也可上传 MP3</small></button>
-            <button class="feature-item" id="btn-workshop" type="button"><span>✦</span><b>效果工坊</b><small>自由调节配色、辉光与粒子</small></button>
-            <button class="feature-item" id="btn-letter-edit" type="button"><span>✉</span><b>定制祝福</b><small>写下想对 TA 说的话</small></button>
-        </div>
-        <div class="feature-footer">
-            <button class="hud-btn" id="btn-save" type="button" title="导出高清无 UI 成品图">⬇ 存图</button>
-            <button class="hud-btn" id="btn-share-export" type="button" title="导出专属礼物网页">🎁 导出分享</button>
-            <button class="hud-btn" id="btn-hide-ui" type="button" title="隐藏界面，沉浸欣赏 (H)">◎ 隐藏界面</button>
-            <button class="hud-btn hud-btn-ghost" id="btn-fullscreen" type="button" title="全屏沉浸模式">⛶</button>
-        </div>
-    </aside>
-
-    <!-- 右下角调试按钮与提示 -->
-    <button id="btn-debug" class="debug-pill hud-el" type="button" aria-label="显示或隐藏调试信息">DEBUG</button>
+    </header>
     <div id="noel-toast" class="noel-toast hud-el" role="status" aria-live="polite"></div>
 
     <!-- 右侧滑出式：开放自定义「效果工坊」面板 -->
@@ -440,7 +399,7 @@
         </div>
     </div>
 
-    <script type="module" src="js/main.js?v=peipei27"></script>
-    <script type="module" src="js/frozen-ui.js"></script>
+    <script type="module" src="js/main.js?v=themes28"></script>
+
 </body>
 </html>

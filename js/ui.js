@@ -197,6 +197,7 @@ export function syncThemeUI() {
 
     document.querySelectorAll('[data-theme-btn]').forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.themeBtn === theme.id);
+        btn.setAttribute('aria-pressed', String(btn.dataset.themeBtn === theme.id));
     });
 
     if (els.btnCode) els.btnCode.classList.toggle('active', STATE.showCode);
@@ -1159,6 +1160,7 @@ function bindKeyboard() {
         if (e.metaKey || e.ctrlKey || e.altKey) return;
 
         const key = e.key.toLowerCase();
+        if (!['1','2','3','m','escape'].includes(key)) return;
         if (key === '1') switchTheme(THEME_ORDER[0], true);
         else if (key === '2') switchTheme(THEME_ORDER[1], true);
         else if (key === '3') switchTheme(THEME_ORDER[2], true);
