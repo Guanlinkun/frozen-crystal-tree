@@ -520,3 +520,18 @@ body.debug-open .debug-readout {
 #webcam-wrapper.show-camera .webcam-placeholder,
 #webcam-wrapper.show-camera #debug-info { display: none; }
 #webcam-wrapper.show-camera .webcam-meta { color: white; font-size: 12px; line-height: 1.4; }
+
+#snow-packet, #snow-card { color:#ffe9bb; border:1px solid #e9b56c; background:linear-gradient(145deg,#d93632,#891526); box-shadow:0 10px 36px #34051666; }
+#snow-packet { position:fixed; bottom:calc(13px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); z-index:35; border-radius:24px; padding:9px 16px; white-space:nowrap; font-size:14px; cursor:pointer; }
+#snow-packet i { display:inline-block; font:normal bold 15px/24px serif; width:24px; border-radius:50%; background:#ffdd99; color:#a82222; margin-right:5px; }
+#snow-packet[hidden], #snow-card [hidden], .ui-hidden #snow-packet { display:none!important; }
+#snow-card { margin:auto; width:min(328px,88vw); max-height:88vh; overflow:auto; padding:46px 18px 32px; text-align:center; border-radius:22px; }
+#snow-card::backdrop { background:#020b20bd; }
+#snow-card h2 { font:600 24px serif; margin:24px 0 14px; }
+#snow-card p { font-size:15px; line-height:1.9; }
+#snow-card button { cursor:pointer; background:linear-gradient(145deg,#fff1bf,#ecb25b); color:#902019; border:none; }
+#snow-card .dismiss { position:absolute; top:4px; right:6px; width:44px; height:44px; color:#ffe4b8; background:transparent; font-size:25px; }
+#snow-card .seal { margin-top:28px; width:78px; height:78px; border-radius:50%; font: bold 32px serif; outline:1px solid #f9d69a; outline-offset:4px; }
+#snow-card input { width:100%; text-align:center; margin:20px 0; background:#75122666; border:none; padding:12px 0; color:white; font-size:16px; user-select:text; -webkit-user-select:text; }
+#snow-card .copy { padding:12px 30px; border-radius:24px; font-size:16px; }
+#snow-card footer { font-size:12px; margin-top:15px; }

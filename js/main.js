@@ -180,6 +180,10 @@ function animate() {
     const elapsed = clock.elapsedTime;
 
     updateDirector(dt);
+    if (packet) {
+        const hide = STATE.introRunning || STATE.mode !== 'TREE' || STATE.targetExpansion > 0.5;
+        if (packet.hidden !== hide) packet.hidden = hide;
+    }
     syncCrystalTitleReveal();
     updateDemoSequence(dt);
     updateFrostButterflies(dt, elapsed);
@@ -271,6 +275,52 @@ function bindTreeGestures(canvas) {
     document.addEventListener('visibilitychange', reset);
 }
 
+let packet;
+function setupPacket() {
+    packet = document.createElement('button');
+    packet.hidden = true;
+    packet.id = 'snow-packet';
+    packet.innerHTML = '<i aria-hidden="true">福</i> 陪陪，拆开看看';
+    const card = document.createElement('dialog');
+    card.id = 'snow-card';
+    card.setAttribute('aria-label', '哥哥给陪陪的圣诞红包');
+    card.innerHTML = `
+        <button class="dismiss" aria-label="关闭红包">×</button>
+        <small>✦　圣 诞 快 乐　✦</small>
+        <h2>陪陪发现啦！</h2>
+        <p>树下还藏着一个小红包，<br>哥哥给你留的。</p>
+        <button class="seal" aria-label="拆开红包">開</button>
+        <section hidden>
+          <p>回微信把这句话发给哥哥，<br>哥哥亲自给你发红包～</p>
+          <input aria-label="微信口令" readonly value="哥哥哥哥，圣诞快乐呀～">
+          <button class="copy">复制口令</button>
+          <footer aria-live="polite">复制后记得回微信粘贴发送哦</footer>
+        </section>`;
+    document.body.append(packet, card);
+    packet.onclick = () => card.showModal();
+    card.querySelector('.dismiss').onclick = () => card.close();
+    const input = card.querySelector('input');
+    const copy = card.querySelector('.copy');
+    card.querySelector('.seal').onclick = e => {
+        e.currentTarget.hidden = true;
+        card.querySelector('h2').textContent = '陪陪专属圣诞红包';
+        card.querySelector('p').hidden = true;
+        card.querySelector('section').hidden = false;
+        copy.focus();
+    };
+    copy.onclick = async () => {
+        const hint = card.querySelector('footer');
+        try {
+            await navigator.clipboard.writeText(input.value);
+            hint.textContent = '已复制，回微信粘贴给哥哥吧';
+        } catch {
+            input.focus();
+            input.select();
+            hint.textContent = '请长按上面的口令，选择复制';
+        }
+    };
+}
+
 const gift = window.__NOEL_EXPORT_BUNDLE__;
 if (gift?.interactive || (new URLSearchParams(location.search).has('previewGift') || (location.hostname === 'guanlinkun.github.io' && !new URLSearchParams(location.search).has('editor')))) {
     const cover = document.createElement('dialog');
@@ -285,6 +335,7 @@ if (gift?.interactive || (new URLSearchParams(location.search).has('previewGift'
     cover.querySelector('button').onclick = () => {
         cover.close();
         cover.remove();
+        if (!gift) setupPacket();
         openTree();
     };
 } else openTree();
