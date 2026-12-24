@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>NOEL.JS · Frozen Crystal Tree</title>
+    <meta name="description" content="一棵会下雪的冰晶圣诞树。打开就能看开场动画，还能添加照片、隔空手势控树，把想说的话写进星光里。">
+    <meta name="theme-color" content="#050c17">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="NOEL.JS · Frozen Crystal Tree">
+    <meta property="og:description" content="一棵会下雪的冰晶圣诞树。打开就能看开场动画，还能添加照片、隔空手势控树。">
+    <meta property="og:url" content="https://guanlinkun.github.io/frozen-crystal-tree/">
+    <meta property="og:image" content="https://guanlinkun.github.io/frozen-crystal-tree/preview.jpg">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='52' font-size='52'%3E%F0%9F%8E%84%3C/text%3E%3C/svg%3E">
+
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/frozen.css">
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "./vendor/three/three.module.js",
+            "three/addons/": "./vendor/three/addons/",
+            "@mediapipe/tasks-vision": "./vendor/mediapipe/vision_bundle.mjs"
+        }
+    }
+    </script>
+</head>
+<body data-theme="crystal">
+
+    <!-- WebGL 3D 舞台 -->
+    <div id="canvas-container"></div>
+
+    <!-- 隐藏的全局文件选择器 -->
+    <input type="file" id="file-input" multiple accept="image/*">
+    <input type="file" id="folder-input" webkitdirectory directory multiple>
+    <input type="file" id="music-input" accept=".mp3,.wav,.m4a,.ogg,audio/*">
+    <input type="file" id="preset-input" accept=".json,application/json">
+
+    <!-- 与视频一致的极简顶部栏 -->
+    <header id="top-bar" class="hud-el">
+        <div class="brand-block">
+            <span class="brand-dot" aria-hidden="true"></span>
+            <div class="brand-copy">
+                <div id="brand-title">NOEL.JS</div>
+                <div id="brand-sub">Frozen Crystal Tree</div>
+            </div>
+        </div>
+
+        <div class="top-actions frozen-actions" role="toolbar" aria-label="便捷工具">
+            <button class="hud-btn" id="btn-upload-files" type="button" title="添加你的照片，生成专属回忆圣诞树">＋ 添加照片</button>
+            <button class="hud-btn" id="btn-camera" type="button" title="开启 / 关闭摄像头隔空手势控树" aria-pressed="false">👋 手势</button>
+            <button class="hud-btn" id="btn-features" type="button" title="展开更多玩法与主题" aria-expanded="false" aria-controls="features-panel">≡ 功能</button>
+            <button class="hud-btn" id="btn-code" type="button" title="显示 / 隐藏代码终端 (C)">&lt;/&gt; 代码</button>
+            <button class="hud-btn" id="btn-replay" type="button" title="重播整段冰晶花开场 (R)">↻ 重播</button>
+        </div>
+    </header>
+
+    <!-- 点击「功能」后展开的轻量菜单 -->
+    <aside id="features-panel" class="features-panel hud-el hidden" aria-label="更多玩法">
+        <div class="features-head">
+            <span>更多玩法</span>
+            <small>FROZEN CRYSTAL TREE</small>
+        </div>
+        <div class="theme-switcher feature-themes" role="tablist" aria-label="视觉主题">
+            <button class="theme-pill active" data-theme-btn="crystal" type="button"><span class="swatch swatch-crystal"></span>冰晶雪花</button>
+            <button class="theme-pill" data-theme-btn="emerald" type="button"><span class="swatch swatch-emerald"></span>翡翠星环</button>
+            <button class="theme-pill" data-theme-btn="sakura" type="button"><span class="swatch swatch-sakura"></span>樱花粉诗</button>
+        </div>
+        <div class="feature-grid">
+            <button class="feature-item" id="btn-toggle-expand" type="button"><span>✦</span><b>展开星环相册</b><small>把圣诞树化作旋转星系</small></button>
+            <button class="feature-item" id="btn-view-memory" type="button"><span>▣</span><b>浏览拍立得</b><small>在星环中翻看你的回忆</small></button>
+            <button class="feature-item" id="btn-photo-manager" type="button"><span>＋</span><b>照片库管理</b><small>本地保存，随时增删照片</small></button>
+            <button class="feature-item" id="btn-audio-panel" type="button"><span>♪</span><b>圣诞八音盒</b><small>内置旋律，也可上传 MP3</small></button>
+            <button class="feature-item" id="btn-workshop" type="button"><span>✦</span><b>效果工坊</b><small>自由调节配色、辉光与粒子</small></button>
+            <button class="feature-item" id="btn-letter-edit" type="button"><span>✉</span><b>定制祝福</b><small>写下想对 TA 说的话</small></button>
+        </div>
+        <div class="feature-footer">
+            <button class="hud-btn" id="btn-save" type="button" title="导出高清无 UI 成品图">⬇ 存图</button>
+            <button class="hud-btn" id="btn-share-export" type="button" title="导出专属礼物网页">🎁 导出分享</button>
+            <button class="hud-btn" id="btn-hide-ui" type="button" title="隐藏界面，沉浸欣赏 (H)">◎ 隐藏界面</button>
+            <button class="hud-btn hud-btn-ghost" id="btn-fullscreen" type="button" title="全屏沉浸模式">⛶</button>
+        </div>
+    </aside>
+
+    <!-- 右下角调试按钮与提示 -->
+    <button id="btn-debug" class="debug-pill hud-el" type="button" aria-label="显示或隐藏调试信息">DEBUG</button>
+    <div id="noel-toast" class="noel-toast hud-el" role="status" aria-live="polite"></div>
+
+    <!-- 右侧滑出式：开放自定义「效果工坊」面板 -->
+    <aside id="workshop-panel" class="workshop-panel hud-el" aria-label="开放式效果工坊">
+        <div class="workshop-head">
+            <div>
+                <div class="workshop-title">🎨 开放效果工坊</div>
+                <div class="workshop-sub">实时混搭配色、树顶、光效与文字，支持导出配方分享</div>
+            </div>
+            <button class="mini-close" id="btn-workshop-close" type="button">×</button>
+        </div>
+
+        <div class="workshop-body">
+            <!-- 1. 创意灵感配方 -->
+            <div class="ws-section">
+                <div class="ws-label">一键创意配方</div>
+                <div class="ws-chip-row">
+                    <button class="ws-chip" data-recipe="aurora" type="button">🌌 极光幻紫</button>
+                    <button class="ws-chip" data-recipe="champagne" type="button">✨ 黑金奢华</button>
+                    <button class="ws-chip" data-recipe="velvet" type="button">🌹 绯红丝绒</button>
+                </div>
+            </div>
+
+            <!-- 2. 树顶与开场剧本自由混搭 -->
+            <div class="ws-section">
+                <div class="ws-label">树顶装饰</div>
+                <div class="ws-chip-row">
+                    <button class="ws-chip" data-ws-topper="star" type="button">★ 星芒金星</button>
+                    <button class="ws-chip" data-ws-topper="snowflake" type="button">❄ 冰晶雪花</button>
+                    <button class="ws-chip" data-ws-topper="heart" type="button">♥ 粒子爱心</button>
+                </div>
+            </div>
+
+            <div class="ws-section">
+                <div class="ws-label">开场导演剧本</div>
+                <div class="ws-chip-row">
+                    <button class="ws-chip" data-ws-intro="sakura" type="button">礼盒代码(11s)</button>
+                    <button class="ws-chip" data-ws-intro="crystal" type="button">雪花召唤(7s)</button>
+                    <button class="ws-chip" data-ws-intro="emerald" type="button">金芒速启(4s)</button>
+                </div>
+            </div>
+
+            <!-- 3. 实时调色盘 -->
+            <div class="ws-section">
+                <div class="ws-label">自定义配色实验室</div>
+                <div class="ws-color-grid">
+                    <label class="ws-color-item"><span>背景中心</span><input type="color" id="ws-bg-center"></label>
+                    <label class="ws-color-item"><span>背景边缘</span><input type="color" id="ws-bg-edge"></label>
+                    <label class="ws-color-item"><span>树核暗色</span><input type="color" id="ws-tree-core"></label>
+                    <label class="ws-color-item"><span>松针主色</span><input type="color" id="ws-tree-mid"></label>
+                    <label class="ws-color-item"><span>尖端高光</span><input type="color" id="ws-tree-tip"></label>
+                    <label class="ws-color-item"><span>主丝带</span><input type="color" id="ws-ribbon-1"></label>
+                    <label class="ws-color-item"><span>副丝带</span><input type="color" id="ws-ribbon-2"></label>
+                </div>
+            </div>
+
+            <!-- 4. 元素开关 -->
+            <div class="ws-section">
+                <div class="ws-label">元素自由组合</div>
+                <div class="ws-toggle-grid">
+                    <label class="ws-toggle"><input type="checkbox" id="ws-show-ribbon2"><span>双色副丝带</span></label>
+                    <label class="ws-toggle"><input type="checkbox" id="ws-show-ornaments"><span>装饰球与蝴蝶结</span></label>
+                    <label class="ws-toggle"><input type="checkbox" id="ws-show-gifts"><span>树底精致礼盒</span></label>
+                    <label class="ws-toggle"><input type="checkbox" id="ws-always-photos"><span>树态常驻拍立得</span></label>
+                </div>
+            </div>
+
+            <!-- 5. 氛围与物理滑杆 -->
+            <div class="ws-section">
+                <div class="ws-label">光效与动态参数</div>
+                <div class="ws-slider-row">
+                    <span>辉光强度</span>
+                    <input type="range" id="ws-bloom" min="0" max="110" value="44">
+                    <span id="ws-bloom-val">44%</span>
+                </div>
+                <div class="ws-slider-row">
+                    <span>粒子大小</span>
+                    <input type="range" id="ws-psize" min="50" max="170" value="100">
+                    <span id="ws-psize-val">100%</span>
+                </div>
+                <div class="ws-slider-row">
+                    <span>飘雪速度</span>
+                    <input type="range" id="ws-snow-speed" min="0" max="240" value="100">
+                    <span id="ws-snow-speed-val">100%</span>
+                </div>
+                <div class="ws-slider-row">
+                    <span>飘雪浓度</span>
+                    <input type="range" id="ws-snow-opacity" min="0" max="150" value="100">
+                    <span id="ws-snow-opacity-val">100%</span>
+                </div>
+                <div class="ws-slider-row">
+                    <span>自转速度</span>
+                    <input type="range" id="ws-spin-speed" min="0" max="280" value="100">
+                    <span id="ws-spin-speed-val">100%</span>
+                </div>
+            </div>
+
+            <!-- 6. 漂浮词与标题定制 -->
+            <div class="ws-section">
+                <div class="ws-label">星环漂浮 3D 文字（逗号分隔）</div>
+                <input type="text" id="ws-orbit-words" class="field-input" placeholder="星愿, 欢愉, 爱意, 回忆">
+
+                <div class="ws-label" style="margin-top:10px;">左上角专属标题 / 副标题</div>
+                <div class="ws-two-col">
+                    <input type="text" id="ws-brand-title" class="field-input" placeholder="奇幻圣诞">
+                    <input type="text" id="ws-brand-sub" class="field-input" placeholder="一点魔法，满载回忆。">
+                </div>
+            </div>
+        </div>
+
+        <div class="workshop-footer">
+            <button class="hud-btn hud-btn-accent" id="btn-ws-share" type="button">🔗 复制效果链接</button>
+            <button class="hud-btn" id="btn-ws-export" type="button">导出配方</button>
+            <button class="hud-btn" id="btn-ws-import" type="button">导入配方</button>
+            <button class="hud-btn hud-btn-ghost" id="btn-ws-reset" type="button">恢复默认</button>
+        </div>
+        <div class="ws-toast" id="ws-toast">支持在控制台通过 window.NOEL_STUDIO 脚本实时编程控制</div>
+    </aside>
+
+    <!-- 音乐悬浮迷你面板 -->
+    <div id="audio-popover" class="audio-popover hidden hud-el">
+        <div class="audio-pop-head">
+            <span id="audio-track-name">内置圣诞八音盒</span>
+            <button class="mini-close" id="btn-audio-close" type="button">×</button>
+        </div>
+        <div class="audio-pop-controls">
+            <button class="hud-btn" id="btn-audio-toggle" type="button">▶ 播放</button>
+            <button class="hud-btn" id="btn-audio-replay" type="button" title="从头重播">⟲</button>
+            <button class="hud-btn" id="btn-upload-music" type="button">♫ 传 MP3</button>
+        </div>
+        <div class="audio-vol-row">
+            <span>音量</span>
+            <input type="range" id="volume-slider" min="0" max="100" value="65" aria-label="音量">
+            <span id="volume-pct">65%</span>
+        </div>
+        <button class="hud-btn hud-btn-ghost hidden" id="btn-reset-music" type="button" style="width:100%;margin-top:6px;">恢复内置八音盒</button>
+    </div>
+
+    <!-- 左上角：模式胶囊 + 星环展开进度条 -->
+    <aside id="left-status" class="hud-el desktop-only">
+        <div class="mode-badge">
+            <span class="mode-led"></span>
+            <span id="mode-label">圣诞树形态</span>
+            <span class="mode-sep">·</span>
+            <span id="memory-count">8 张回忆</span>
+        </div>
+
+        <div class="expansion-card">
+            <div class="expansion-row">
+                <span>星环展开度</span>
+                <span id="expansion-pct">0%</span>
+            </div>
+            <input type="range" id="expansion-slider" min="0" max="100" value="0" aria-label="星环展开百分比">
+        </div>
+    </aside>
+
+    <!-- 左上角可开关：实时打字机代码同步终端 -->
+    <section id="code-terminal" class="code-terminal hidden" aria-label="实时同步代码演出">
+        <div class="code-header">
+            <span class="code-filename">noel.js</span>
+            <span class="code-live-tag">实时同步</span>
+        </div>
+        <pre id="code-body"></pre>
+    </section>
+
+    <!-- 右侧：手写体 Merry Christmas + 定制祝福信 -->
+    <section id="poetic-letter" class="poetic-letter hidden" aria-label="圣诞祝福信">
+        <h2 class="script-title" id="letter-title">Merry Christmas</h2>
+        <div class="letter-to" id="letter-to">致：亲爱的你</div>
+        <div class="letter-lines" id="letter-lines"></div>
+    </section>
+
+    <!-- 底部中央：冰晶花体大字 Merry Christmas -->
+    <div id="crystal-script-title" class="crystal-script-title hidden">Merry Christmas</div>
+
+    <!-- 中央下方：拍立得翻页与缩放控制条 -->
+    <div id="memory-controls" class="memory-controls hidden hud-el">
+        <div class="memory-bar">
+            <button id="mem-prev" type="button" title="上一张 (←)">‹</button>
+            <span id="mem-index">1 / 8</span>
+            <button id="mem-next" type="button" title="下一张 (→)">›</button>
+            <span class="bar-divider"></span>
+            <button id="mem-zoom-out" type="button" title="缩小">−</button>
+            <button id="mem-zoom-in" type="button" title="放大">＋</button>
+            <span class="bar-divider"></span>
+            <button id="mem-close" type="button" title="退出拍立得查看">×</button>
+        </div>
+    </div>
+
+    <!-- 全屏比耶祝福模式遮罩 -->
+    <div id="greetings-overlay" class="greetings-overlay hidden" data-variant="champagne">
+        <div class="floating-badges" aria-hidden="true">
+            <div class="greet-badge b1">✦ 温暖心愿</div>
+            <div class="greet-badge b2">✦ 平安喜乐</div>
+            <div class="greet-badge b3">✦ 冬日星辰</div>
+            <div class="greet-badge b4">✦ 治愈时刻</div>
+            <div class="greet-badge b5">✦ 节日欢愉</div>
+            <div class="greet-badge b6">✦ 岁岁年年</div>
+        </div>
+        <div class="greetings-center">
+            <h2 id="greet-headline">愿这个冬天的星光与温暖，始终落在你温柔的眉眼间。</h2>
+            <p id="greet-subline">祝你 Merry Christmas，平安喜乐，岁岁常欢愉，万事皆胜意。</p>
+        </div>
+        <div class="greetings-toolbar hud-el">
+            <button class="g-pill active" data-gvariant="champagne" type="button">暖金香槟</button>
+            <button class="g-pill" data-gvariant="emerald" type="button">冰霜翡翠</button>
+            <button class="g-pill" data-gvariant="velvet" type="button">绯红丝绒</button>
+            <button class="g-pill" id="btn-greet-lang" type="button">切换英文</button>
+            <button class="g-pill g-pill-exit" id="btn-greet-exit" type="button">退出祝福</button>
+        </div>
+    </div>
+
+    <!-- 左下角（手机端左上角）：摄像头画中画 + 状态灯 + 一键重试 -->
+    <div id="webcam-wrapper" class="hud-el camera-off">
+        <video id="webcam" autoplay playsinline muted></video>
+        <div class="webcam-placeholder" id="webcam-placeholder">
+            <span>📷 点击「✋ 手势」开启隔空控树</span>
+        </div>
+        <button id="btn-cam-retry" class="cam-retry hidden" type="button">重试摄像头</button>
+        <div id="debug-info">—</div>
+        <div class="webcam-meta">
+            <span class="cam-status-dot" id="cam-status-dot"></span>
+            <span id="status-info">鼠标与快捷键模式</span>
+        </div>
+    </div>
+
+    <!-- 桌面端底部中控 + 6 大手势全中文图解条 -->
+    <footer id="bottom-dock" class="hud-el desktop-only">
+        <div class="quick-pill-row">
+            <button class="quick-pill" id="btn-toggle-expand" type="button">✦ 展开星环</button>
+            <button class="quick-pill" id="btn-view-memory" type="button">🖼 浏览拍立得</button>
+            <button class="quick-pill" id="btn-toggle-turbo" type="button">⚡ 涡轮旋转</button>
+            <button class="quick-pill" id="btn-open-greetings" type="button">✌ 祝福贺卡</button>
+            <button class="quick-pill" id="btn-hide-ui" type="button" title="按 H 隐藏全部界面，便于录屏">◎ 纯享 (H)</button>
+        </div>
+
+        <div class="gesture-guide-bar" aria-label="六大手势交互指南（支持直接点击演示）">
+            <div class="guide-heading">
+                <span class="guide-title">手势</span>
+                <span class="guide-sub">指南</span>
+            </div>
+            <button class="gesture-item" data-sim-gesture="open" type="button">
+                <span class="g-icon">🖐️</span>
+                <span class="g-text"><strong>张开手掌</strong><small>展开璀璨星环</small></span>
+            </button>
+            <button class="gesture-item" data-sim-gesture="fist" type="button">
+                <span class="g-icon">✊</span>
+                <span class="g-text"><strong>握紧拳头</strong><small>聚拢成圣诞树</small></span>
+            </button>
+            <button class="gesture-item" data-sim-gesture="back" type="button">
+                <span class="g-icon">🤚</span>
+                <span class="g-text"><strong>手背朝前</strong><small>星环涡轮加速</small></span>
+            </button>
+            <button class="gesture-item" data-sim-gesture="vsign" type="button">
+                <span class="g-icon">✌️</span>
+                <span class="g-text"><strong>比耶手势</strong><small>开启祝福贺卡</small></span>
+            </button>
+            <button class="gesture-item" data-sim-gesture="pinch" type="button">
+                <span class="g-icon">🤏</span>
+                <span class="g-text"><strong>捏合手指</strong><small>拉近查看回忆</small></span>
+            </button>
+            <button class="gesture-item" data-sim-gesture="swipe" type="button">
+                <span class="g-icon">👋</span>
+                <span class="g-text"><strong>左右挥手</strong><small>切换下一张图</small></span>
+            </button>
+        </div>
+    </footer>
+
+    <!-- 手机端专属：底部 5 键快捷栏 -->
+    <nav id="mobile-bar" class="hud-el" aria-label="移动端快捷工具条">
+        <button class="mbtn" id="mb-expand" type="button"><b>🎄</b><span id="mb-expand-label">展开星环</span></button>
+        <button class="mbtn" id="mb-memory" type="button"><b>🖼</b><span>拍立得</span></button>
+        <button class="mbtn" id="mb-theme" type="button"><b>✨</b><span>切主题</span></button>
+        <button class="mbtn" id="mb-cam" type="button"><b>📷</b><span>手势</span></button>
+        <button class="mbtn" id="mb-drawer" type="button"><b>⚙</b><span>更多</span></button>
+    </nav>
+
+    <!-- 手机端专属：可滑动底部设置抽屉 -->
+    <section id="mobile-drawer" class="mobile-drawer hud-el" aria-label="移动端控制面板">
+        <div class="drawer-handle"></div>
+        <div class="drawer-grid">
+            <button class="drawer-btn edit-only" id="md-share-export" type="button">🎁 导出专属礼物</button>
+            <button class="drawer-btn edit-only" id="md-workshop" type="button">🎨 效果工坊</button>
+            <button class="drawer-btn edit-only" id="md-upload-photo" type="button">＋ 上传照片</button>
+            <button class="drawer-btn edit-only" id="md-photo-mgr" type="button">▣ 照片库管理</button>
+            <button class="drawer-btn" id="md-music-toggle" type="button">♪ 播放音乐</button>
+            <button class="drawer-btn edit-only" id="md-upload-mp3" type="button">♫ 上传 MP3</button>
+            <button class="drawer-btn" id="md-replay" type="button">↻ 重播开场</button>
+            <button class="drawer-btn" id="md-code" type="button">&lt;/&gt; 代码终端</button>
+            <button class="drawer-btn" id="md-greetings" type="button">✌ 祝福贺卡</button>
+            <button class="drawer-btn edit-only" id="md-letter" type="button">✉ 定制祝福信</button>
+            <button class="drawer-btn" id="md-save" type="button">⬇ 导出成品图</button>
+        </div>
+        <div class="drawer-slider-row">
+            <span>星环展开</span>
+            <input type="range" id="mobile-expansion-slider" min="0" max="100" value="0">
+            <span id="mobile-expansion-pct">0%</span>
+        </div>
+        <div class="drawer-slider-row">
+            <span>音量调节</span>
+            <input type="range" id="mobile-volume-slider" min="0" max="100" value="65">
+            <span id="mobile-volume-pct">65%</span>
+        </div>
+    </section>
+
+    <!-- 照片库管理弹窗 -->
+    <div id="photo-manager-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="modal-card modal-wide">
+            <div class="modal-head-row">
+                <h3>照片库管理 <small id="pm-count">(8 张)</small></h3>
+                <button class="mini-close" id="btn-pm-close" type="button">×</button>
+            </div>
+            <p class="modal-sub">所有上传的照片均经过 sRGB 色彩规整并保存在本地浏览器，刷新不丢失、人脸不过曝。</p>
+            <div id="photo-manager-grid" class="photo-manager-grid"></div>
+            <div class="modal-actions">
+                <button class="hud-btn hud-btn-accent" id="btn-pm-add-files" type="button">＋ 添加照片</button>
+                <button class="hud-btn" id="btn-pm-add-folder" type="button">📁 导入文件夹</button>
+                <button class="hud-btn" id="btn-pm-restore" type="button">❄ 恢复内置插画</button>
+                <button class="hud-btn hud-btn-danger" id="btn-pm-clear" type="button">清空全部</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 导出与分享专属礼物弹窗（打包内嵌用户照片 + 祝福文字 + 自定义视觉效果 + 可选音乐） -->
+    <div id="share-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="modal-card modal-wide">
+            <div class="modal-head-row">
+                <h3>🎁 导出与分享你的专属圣诞树</h3>
+                <button class="mini-close" id="btn-share-close" type="button">×</button>
+            </div>
+            <div class="share-summary" id="share-summary">正在汇总当前作品内容…</div>
+
+            <div class="share-options">
+                <label class="ws-toggle">
+                    <input type="checkbox" id="opt-share-photos">
+                    <span>打包我的全部拍立得照片（自动 sRGB 轻量压缩）</span>
+                </label>
+                <label class="ws-toggle">
+                    <input type="checkbox" id="opt-share-giftmode">
+                    <span>纯净礼物模式（好友打开后隐藏编辑按钮，只留沉浸观赏与交互）</span>
+                </label>
+                <label class="ws-toggle" id="opt-share-music-wrap">
+                    <input type="checkbox" id="opt-share-music">
+                    <span id="opt-share-music-label">内嵌自定义 MP3 音乐（未上传自定义音乐时自动使用内置八音盒）</span>
+                </label>
+            </div>
+
+            <div class="share-card">
+                <div class="share-card-title">可编辑礼物 · 微信与电脑</div>
+                <p class="share-card-desc">保留照片、祝福和编辑功能。把 gift.html 放回项目目录，与资源文件一起部署后分享链接。公开部署会公开所选内容。</p>
+                <button class="hud-btn hud-btn-accent" id="save-gift">生成可编辑礼物页</button>
+                <a href="./?previewGift" target="_blank" style="color:#a6dcff;display:block;padding:10px">查看默认封面示例</a>
+            </div>
+            <div class="share-cards">
+                <div class="share-card share-card-primary">
+                    <div class="share-card-title">🎁 方式一：导出独立专属礼物网页 (.html)</div>
+                    <p class="share-card-desc">把你的照片、祝福文字、自定义配色与 3D 圣诞树全部打包成 <strong>1 个独立 HTML 文件</strong>。此版本依赖外部网络资源，国内访问建议使用上方可编辑礼物页。</p>
+                    <button class="hud-btn hud-btn-accent" id="btn-export-html" type="button">⬇ 导出独立礼物网页 (.html)</button>
+                </div>
+
+                <div class="share-card">
+                    <div class="share-card-title">📦 方式二：导出 / 导入完整作品包 (.noel.json)</div>
+                    <p class="share-card-desc">完整保存照片、文字与配色配方，对方可在在线版直接「导入作品包」查看或继续二次编辑。</p>
+                    <div class="share-inline-btns">
+                        <button class="hud-btn" id="btn-export-bundle-json" type="button">导出作品包 (.json)</button>
+                        <button class="hud-btn" id="btn-import-bundle-json" type="button">导入作品包</button>
+                    </div>
+                </div>
+
+                <div class="share-card">
+                    <div class="share-card-title">🔗 方式三：复制纯文字与配色分享链接</div>
+                    <p class="share-card-desc">仅分享主题、自定义配色与祝福信文字（受浏览器网址长度限制，<strong>不含本地照片</strong>；发照片请用方式一或二）。</p>
+                    <button class="hud-btn hud-btn-ghost" id="btn-share-link-only" type="button">🔗 复制文字/配色短链接</button>
+                </div>
+            </div>
+
+            <p class="modal-hint" id="share-export-status">提示：导出的 .html 文件直接双击打开即可用鼠标/触控旋转观赏；若需隔空手势，可部署到 GitHub Pages 或用本地 HTTP 打开。</p>
+        </div>
+    </div>
+
+    <!-- 定制祝福信与分享链接弹窗 -->
+    <div id="custom-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="modal-card">
+            <h3>定制你的专属祝福信</h3>
+            <label class="field-label">收件人称呼（例如：致：亲爱的你）</label>
+            <input type="text" id="input-letter-to" class="field-input" placeholder="致：亲爱的你">
+
+            <label class="field-label">祝福信正文（每行一句，最多 6 行）</label>
+            <textarea id="input-letter-body" class="field-textarea" rows="5"></textarea>
+
+            <div class="modal-actions">
+                <button class="hud-btn" id="btn-copy-share" type="button">🔗 复制分享链接</button>
+                <button class="hud-btn hud-btn-accent" id="btn-apply-custom" type="button">应用并重播演出</button>
+                <button class="hud-btn hud-btn-ghost" id="btn-close-modal" type="button">关闭</button>
+            </div>
+            <p class="modal-hint" id="share-feedback">快捷键：1/2/3 切主题 · E 效果工坊 · R 重播 · C 代码终端 · G 展开星环 · V 祝福 · M 音乐 · H 纯享录屏</p>
+        </div>
+    </div>
+
+    <script type="module" src="js/main.js"></script>
+    <script type="module" src="js/frozen-ui.js"></script>
+</body>
+</html>
