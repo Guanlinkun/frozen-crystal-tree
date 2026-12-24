@@ -526,3 +526,16 @@ body.debug-open .debug-readout {
 #tree-help h2 { font:normal 22px serif; }
 #tree-help p { font-size:14px; line-height:2; margin:16px 0; color:#c4def0; }
 #tree-help button { background:#c5ebff; color:#133757; border:0; padding:11px 28px; border-radius:24px; cursor:pointer; }
+
+.peipei #crystal-script-title { bottom:calc(70px + env(safe-area-inset-bottom)); text-align:center; }
+.peipei #crystal-script-title span { display:block; font: 16px/1.8 serif; letter-spacing:.13em; text-shadow:0 0 10px #89d1ff; }
+.peipei #greetings-overlay { padding:16px; gap:14px; z-index:90; background:#03132aa8; }
+.winter-note { max-height:76vh; overflow:auto; overscroll-behavior:contain; padding:clamp(18px,4vw,40px); width:min(100%,460px); border-radius:6px; background:linear-gradient(135deg,#fffdf5,#f5ecda); color:#293d50; box-shadow:0 15px 80px #00122688; font:clamp(15px,1.8vh,18px)/1.65 'KaiTi',serif; animation:unfold-note .65s ease-out; }
+.winter-note h2 { font-size:1.22em; }
+.winter-note p { margin-top:.8em; }
+.peipei #btn-greet-exit { color:#fff; background:#18334f; padding:10px 25px; border-radius:25px; }
+@keyframes unfold-note { from { transform:translateY(55px); opacity:0; } }
+#star-secret { position:fixed; inset:0; z-index:120; display:grid; place-items:center; background:radial-gradient(ellipse,#001023b8,transparent 72%); }
+#star-secret span { grid-area:1/1; font:clamp(20px,3vw,34px) serif; letter-spacing:.1em; text-shadow:0 0 18px #75caff; color:#fff; opacity:0; animation:star-whisper 3s ease .2s; }
+#star-secret span+span { animation-delay:2.55s; }
+@keyframes star-whisper { 0%,100% {opacity:0} 12%,79% {opacity:1} }

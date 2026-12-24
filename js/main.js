@@ -2,7 +2,7 @@
  * Noel Studio 主入口：场景启动、导演开场、主渲染循环、自动演示模式与鼠标交互
  */
 import { CONFIG, STATE, applyQuality, parseInitialParams, getTheme, getEffectiveEffects } from './config.js';
-import { initScene, composer, controls, mainGroup, clock, updateScene } from './scene.js';
+import { camera, initScene, composer, controls, mainGroup, clock, updateScene } from './scene.js';
 import { createTreeSystem, updateTreeSystem } from './tree.js';
 import { createSnowAndStars, updateSnowAndStars } from './snow.js';
 import { initPhotos, getPhotoCount, stepActivePhoto, updatePhotos, setPhotoCountCallback } from './photos.js';
@@ -224,6 +224,36 @@ function bindTreeControls(canvas) {
         stepActivePhoto(Math.sign(e.deltaY));
         syncModeUI();
     }, { capture: true, passive: false });
+    let hits = 0, hitTime = 0, playing = false;
+    function tapStar(e) {
+        if (!packet || STATE.introRunning || STATE.mode !== 'TREE' || playing) return false;
+        const rect = canvas.getBoundingClientRect();
+        const pt = mainGroup.position.clone().set(0, CONFIG.tree.height / 2 + 1.35, 0);
+        mainGroup.localToWorld(pt).project(camera);
+        const dx = e.clientX - rect.left - (1 + pt.x) * rect.width / 2;
+        const dy = e.clientY - rect.top - (1 - pt.y) * rect.height / 2;
+        if (Math.hypot(dx, dy) > Math.max(34, rect.height * .06)) {
+            hits = 0;
+            return false;
+        }
+        hits = e.timeStamp - hitTime < 850 ? hits + 1 : 1;
+        hitTime = e.timeStamp;
+        if (hits === 3) {
+            hits = 0;
+            playing = true;
+            const sky = document.createElement('div');
+            sky.id = 'star-secret';
+            sky.innerHTML = '<span>干嘛一直戳星星呀？</span><span>想哥哥了就直说嘛～</span>';
+            document.body.append(sky);
+            window.NOEL_STUDIO.setMode('GALAXY');
+            setTimeout(() => {
+                if (STATE.mode === 'GALAXY' && !STATE.introRunning) window.NOEL_STUDIO.setMode('TREE');
+                sky.remove();
+                playing = false;
+            }, 5600);
+        }
+        return true;
+    }
     let start, last, timer;
     function reset() {
         clearTimeout(timer);
@@ -266,6 +296,7 @@ function bindTreeControls(canvas) {
             return;
         }
         if (origin.dragged || distance(e, origin) > 14 || elapsed > 350) return reset();
+        if (tapStar(e)) { last = null; return; }
         if (last && last.pointerType === e.pointerType && e.timeStamp-last.timeStamp < 350 && distance(e,last)<32) {
             STATE.turboSpin = false;
             window.NOEL_STUDIO.setMode(STATE.targetExpansion > 0.5 ? 'TREE' : 'GALAXY');
@@ -286,6 +317,21 @@ function bindTreeControls(canvas) {
 
 let packet;
 function setupPacket() {
+    document.body.classList.add('peipei');
+    const note = document.getElementById('greetings-overlay');
+    const exit = document.getElementById('btn-greet-exit');
+    exit.textContent = '收好小纸条';
+    note.innerHTML = `<article class="winter-note"><h2>陪陪：</h2>
+        <p>本来想给你买一棵圣诞树的，<br>后来想想，还是哥哥亲手给你做一棵吧。</p>
+        <p>别人有的圣诞树，<br>我们陪陪也得有呀。</p>
+        <p>希望陪陪每天都能开开心心的，<br>好好吃饭，好好睡觉，少一点烦恼。</p>
+        <p>天冷了记得多穿点衣服，<br>虽然哥哥知道你不一定听话。</p>
+        <p>还有就是……</p>
+        <p>以后想叫哥哥的时候就叫，<br>不用非得有事。</p>
+        <p>圣诞快乐呀，陪陪。🎄</p><p style="text-align:right">—— 哥哥</p></article>`;
+    note.append(exit);
+    exit.addEventListener('click', () => note.firstElementChild.scrollTop = 0);
+    document.getElementById('crystal-script-title').insertAdjacentHTML('beforeend','<span>陪陪，圣诞快乐呀～</span>');
     packet = document.createElement('button');
     packet.hidden = true;
     packet.id = 'snow-packet';
@@ -338,7 +384,11 @@ if (gift?.interactive || (new URLSearchParams(location.search).has('previewGift'
     if (matchMedia('(pointer: fine)').matches) {
         cover.querySelector('footer').innerHTML = '拖动旋转 · 滚轮缩放 · 双击切换星环<br>按住左键加速 · 右键看祝福';
     }
-    const letter = gift?.customLetter || getTheme();
+    const letter = gift?.customLetter || {to:'To：陪陪', lines:['叮咚～','陪陪有一份来自哥哥的圣诞礼物待查收。']};
+    if (!gift) {
+        cover.querySelector('small').textContent = '❄️ Merry Christmas ❄️';
+        cover.querySelector('button').textContent = '🎁 拆开看看';
+    }
     cover.querySelector('h1').textContent = letter.to || letter.letterTo;
     cover.querySelector('p').textContent = (letter.lines || letter.letterLines || []).join('\n');
     document.body.append(cover);
