@@ -56,7 +56,7 @@ function boot() {
 
     // 异步恢复 IndexedDB 照片与自定义 MP3，不阻塞首屏 WebGL 启动
     initPhotos();
-    restoreSavedMusic();
+    if (!packet) restoreSavedMusic();
 
     setDirectorCallbacks({
         onCodeUpdate: (lines, activeIdx) => renderLiveCode(lines, activeIdx),
@@ -369,6 +369,12 @@ function setupPacket() {
 
 const gift = window.__NOEL_EXPORT_BUNDLE__;
 if (gift?.interactive || (new URLSearchParams(location.search).has('previewGift') || (location.hostname === 'guanlinkun.github.io' && !new URLSearchParams(location.search).has('editor')))) {
+    const music = gift ? null : new Audio('./assets/winter-bells.mp3');
+    if (music) {
+        music.loop = true;
+        music.volume = 0.32;
+        music.preload = 'auto';
+    }
     const cover = document.createElement('dialog');
     cover.id = 'gift-cover';
     cover.innerHTML = '<small>❄　 MERRY CHRISTMAS　 ❄</small><h1></h1><p></p><button>开启圣诞树</button><footer>左右拖动旋转 · 双指缩放<br>双击切换星环 · 长按加速 · 上滑看祝福</footer>';
@@ -388,7 +394,19 @@ if (gift?.interactive || (new URLSearchParams(location.search).has('previewGift'
     cover.querySelector('button').onclick = () => {
         cover.close();
         cover.remove();
-        if (!gift) setupPacket();
+        if (music) {
+            const play = () => music.play().catch(() => {
+                if (music.paused) console.info('按 M 重试播放');
+            });
+            play();
+            window.addEventListener('keydown', e => {
+                if (e.key.toLowerCase() !== 'm' || e.metaKey || e.altKey || e.ctrlKey ||
+                    e.target.matches?.('input,textarea,[contenteditable]')) return;
+                e.stopImmediatePropagation();
+                if (!e.repeat) music.paused ? play() : music.pause();
+            }, true);
+            setupPacket();
+        }
         openTree();
     };
 } else openTree();
